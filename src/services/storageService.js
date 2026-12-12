@@ -4,9 +4,14 @@
 // happen here.
 
 import { supabase } from '../lib/supabaseClient'
+import { optimizeImage } from '../utils/optimizeImage'
 
 const PRODUCT_IMAGES_BUCKET = 'product-images'
 const SITE_ASSETS_BUCKET = 'site-assets'
+
+// Every upload gets a unique path (uuid) and is never overwritten, so browsers
+// can safely cache the file for a year instead of re-downloading it hourly.
+const UPLOAD_CACHE_SECONDS = '31536000'
 
 function generateId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -32,13 +37,15 @@ function sanitizeFileName(fileName) {
  * @param {File} file
  * @returns {Promise<{ path: string, publicUrl: string }>}
  */
-export async function uploadProductImage(productId, file) {
+export async function uploadProductImage(productId, originalFile) {
+  // Resized/compressed first — see utils/optimizeImage.js (saves storage egress).
+  const file = await optimizeImage(originalFile)
   const path = `${productId}/${generateId()}-${sanitizeFileName(file.name)}`
 
   const { error: uploadError } = await supabase.storage
     .from(PRODUCT_IMAGES_BUCKET)
     .upload(path, file, {
-      cacheControl: '3600',
+      cacheControl: UPLOAD_CACHE_SECONDS,
       upsert: false,
     })
 
@@ -89,13 +96,14 @@ export function getStoragePathFromPublicUrl(publicUrl) {
  * @param {File} file
  * @returns {Promise<{ path: string, publicUrl: string }>}
  */
-export async function uploadSiteAsset(folder, file) {
+export async function uploadSiteAsset(folder, originalFile) {
+  const file = await optimizeImage(originalFile)
   const path = `${folder}/${generateId()}-${sanitizeFileName(file.name)}`
 
   const { error: uploadError } = await supabase.storage
     .from(SITE_ASSETS_BUCKET)
     .upload(path, file, {
-      cacheControl: '3600',
+      cacheControl: UPLOAD_CACHE_SECONDS,
       upsert: false,
     })
 
