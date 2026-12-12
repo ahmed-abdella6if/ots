@@ -21,6 +21,8 @@ import { supabase } from '../lib/supabaseClient'
 import { getProductsByIds } from './productService'
 import { getVariantsByIds, getColorsByIds, getSizesByIds } from './productVariantService'
 import { getStoreSettings } from './settingsService'
+import { getActiveOffersForProducts } from './offerService'
+import { calculateOfferSavings } from '../utils/offers'
 
 const ORDER_LIST_COLUMNS = 'id, order_number, customer_name, total, payment_status, order_status, created_at'
 
@@ -451,6 +453,18 @@ export function calculateShippingCost(subtotal, settings, totalQuantity) {
   return defaultCost
 }
 
+/**
+ * Quantity-offer discount ("3 pieces for 5 KWD") for already-validated
+ * cart lines. Reads the live offers from the database every time, so the
+ * checkout preview and createOrder() always agree and the browser can never
+ * supply its own offer price. Returns { amount, applied }.
+ */
+export async function calculateOfferDiscount(items) {
+  const productIds = [...new Set((items || []).map((i) => i.productId))]
+  const offers = await getActiveOffersForProducts(productIds)
+  return calculateOfferSavings(items, offers)
+}
+
 function generateOrderNumber() {
   const now = new Date()
   const y = now.getFullYear()
@@ -512,7 +526,14 @@ export async function createOrder({ customer, customerId, items, discount }) {
   // row exists for its color+size combo), not an error condition.
 
   const subtotal = Math.round(items.reduce((sum, i) => sum + i.lineTotal, 0) * 100) / 100
-  const discountAmount = discount ? Math.min(Math.round(discount.discountAmount * 100) / 100, subtotal) : 0
+
+  // Quantity offers are recomputed here from the database (never passed in)
+  // and recorded as part of the order's discount: subtotal stays the
+  // full-price total, and discount_amount = offers + discount code.
+  const offer = await calculateOfferDiscount(items)
+  const offerDiscount = Math.min(Math.round(offer.amount * 100) / 100, subtotal)
+  const codeDiscount = discount ? Math.round(discount.discountAmount * 100) / 100 : 0
+  const discountAmount = Math.min(Math.round((offerDiscount + codeDiscount) * 100) / 100, subtotal)
 
   // STAGE 20/21 — trusted, DB-fresh shipping cost, including the
   // free-shipping rule, via the single shared calculateShippingCost() path.
@@ -656,7 +677,9 @@ export async function createOrder({ customer, customerId, items, discount }) {
   if (discount?.id) {
     const { error: usageError } = await supabase.rpc('redeem_discount_for_order', {
       p_discount_id: discount.id,
-      p_subtotal: subtotal,
+      // The code's minimum-order rule is judged on the amount after offers,
+      // matching what the checkout page validated it against.
+      p_subtotal: Math.round((subtotal - offerDiscount) * 100) / 100,
     })
     if (usageError) {
       await supabase.rpc('restock_for_order', { p_order_id: orderId })
@@ -672,6 +695,7 @@ export async function createOrder({ customer, customerId, items, discount }) {
     orderNumber,
     subtotal,
     discountAmount,
+    offerDiscount,
     discountCode: discount?.code || null,
     shippingCost: shipping,
     total,

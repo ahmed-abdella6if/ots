@@ -9,6 +9,7 @@ import {
   ShoppingCart,
   Users,
   Percent,
+  MessageSquareQuote,
   LayoutTemplate,
   Settings,
   X,
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { to: '/admin/orders', label: 'الطلبات', icon: ShoppingCart },
   { to: '/admin/customers', label: 'العملاء', icon: Users },
   { to: '/admin/discounts', label: 'العروض والخصومات', icon: Percent },
+  { to: '/admin/reviews', label: 'التقييمات', icon: MessageSquareQuote },
   { to: '/admin/homepage', label: 'الصفحة الرئيسية', icon: LayoutTemplate },
   { to: '/admin/settings', label: 'الاعدادات', icon: Settings },
 ]

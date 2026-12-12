@@ -1,11 +1,11 @@
-// Fires a Meta Pixel PageView on every in-app route change. The snippet in
-// index.html already sent the PageView for the first load, so the first
-// render here is skipped to avoid counting it twice. Admin routes are not
-// tracked. Renders nothing.
+// Fires a PageView on every ad pixel (Meta, Snapchat, TikTok) on each in-app
+// route change. The snippets in index.html already sent the PageView for
+// the first load, so the first render here is skipped to avoid counting it
+// twice. Admin routes are not tracked. Renders nothing.
 
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
-import { trackPageView } from '../utils/metaPixel'
+import { trackPageView } from '../utils/tracking'
 
 export default function PixelRouteTracker() {
   const { pathname } = useLocation()

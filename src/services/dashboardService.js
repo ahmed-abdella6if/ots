@@ -104,6 +104,84 @@ export async function getSalesOverview(days = SALES_OVERVIEW_DAYS) {
   return Object.values(buckets)
 }
 
+// ---- Sales report for a chosen period -------------------------------------
+
+const PAGE_SIZE = 1000 // PostgREST returns at most this many rows per request
+
+// Local-time YYYY-MM-DD / YYYY-MM keys (the store's day is the admin's day,
+// not UTC's — toISOString() would shift evenings into the wrong date).
+const pad = (n) => String(n).padStart(2, '0')
+const localDayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const localMonthKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
+
+// Longest range still charted day by day; anything longer is grouped by month.
+const MAX_DAILY_BUCKETS = 62
+
+/**
+ * Sales + order counts for [from, to) — both Date objects in local time.
+ *
+ *   paidSales   sum of totals of orders whose payment is confirmed (paid)
+ *   paidOrders  how many orders were paid
+ *   allOrders   every order placed in the period (paid or not)
+ *   unpaidOrders = allOrders - paidOrders (started checkout, never paid)
+ *
+ * Also returns `series`, one bucket per day (or per month for long ranges):
+ * [{ date, orders, sales }] where `orders` counts all orders placed and
+ * `sales` only paid ones — the same meaning as the old 7-day chart.
+ * Orders are grouped by the day they were placed.
+ */
+export async function getSalesReport(from, to) {
+  const rows = []
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('orders')
+      .select('created_at, total, payment_status')
+      .gte('created_at', from.toISOString())
+      .lt('created_at', to.toISOString())
+      .order('created_at', { ascending: true })
+      .range(offset, offset + PAGE_SIZE - 1)
+    if (error) throw error
+    rows.push(...(data || []))
+    if (!data || data.length < PAGE_SIZE) break
+  }
+
+  const days = Math.max(1, Math.round((to - from) / 86400000))
+  const monthly = days > MAX_DAILY_BUCKETS
+  const keyOf = monthly ? localMonthKey : localDayKey
+
+  const buckets = new Map()
+  const cursor = new Date(from)
+  cursor.setHours(0, 0, 0, 0)
+  if (monthly) cursor.setDate(1)
+  while (cursor < to) {
+    const key = keyOf(cursor)
+    if (!buckets.has(key)) buckets.set(key, { date: key, orders: 0, sales: 0 })
+    if (monthly) cursor.setMonth(cursor.getMonth() + 1)
+    else cursor.setDate(cursor.getDate() + 1)
+  }
+
+  let paidSales = 0
+  let paidOrders = 0
+  for (const row of rows) {
+    const bucket = buckets.get(keyOf(new Date(row.created_at)))
+    if (bucket) bucket.orders += 1
+    if (row.payment_status === 'paid') {
+      paidOrders += 1
+      paidSales += Number(row.total || 0)
+      if (bucket) bucket.sales += Number(row.total || 0)
+    }
+  }
+
+  return {
+    paidSales: Math.round(paidSales * 100) / 100,
+    paidOrders,
+    allOrders: rows.length,
+    unpaidOrders: rows.length - paidOrders,
+    granularity: monthly ? 'month' : 'day',
+    series: Array.from(buckets.values()),
+  }
+}
+
 /**
  * Latest N orders for the dashboard preview table.
  */

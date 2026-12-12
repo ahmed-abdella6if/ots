@@ -15,7 +15,7 @@ import { CheckCircle2, Loader2, PackageSearch } from 'lucide-react'
 import { getOrderForSuccessPage } from '../services/orderService'
 import { useLanguage } from '../hooks/useLanguage'
 import { formatKWD } from '../utils/formatPrice'
-import { trackPurchase } from '../utils/metaPixel'
+import { trackPurchase } from '../utils/tracking'
 
 export default function OrderSuccessPage() {
   const { id } = useParams()

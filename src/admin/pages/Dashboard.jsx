@@ -4,14 +4,13 @@
 import { useEffect, useState } from 'react'
 import { Wallet, ShoppingCart, Package, PackageX, CalendarClock } from 'lucide-react'
 import StatCard from '../components/StatCard'
-import SalesChart from '../components/SalesChart'
+import SalesReport from '../components/SalesReport'
 import RecentOrders from '../components/RecentOrders'
 import BestSellingProducts from '../components/BestSellingProducts'
 import LowStockProducts from '../components/LowStockProducts'
 import { formatKWD } from '../../utils/formatPrice'
 import {
   getDashboardStats,
-  getSalesOverview,
   getRecentOrders,
   getBestSellingProducts,
   getLowStockProducts,
@@ -21,10 +20,6 @@ export default function Dashboard() {
   const [stats, setStats] = useState(null)
   const [statsLoading, setStatsLoading] = useState(true)
   const [statsError, setStatsError] = useState(false)
-
-  const [sales, setSales] = useState([])
-  const [salesLoading, setSalesLoading] = useState(true)
-  const [salesError, setSalesError] = useState(false)
 
   const [orders, setOrders] = useState([])
   const [ordersLoading, setOrdersLoading] = useState(true)
@@ -46,14 +41,6 @@ export default function Dashboard() {
         setStatsError(true)
       })
       .finally(() => setStatsLoading(false))
-
-    getSalesOverview()
-      .then(setSales)
-      .catch((err) => {
-        console.error('Failed to load sales overview:', err.message)
-        setSalesError(true)
-      })
-      .finally(() => setSalesLoading(false))
 
     getRecentOrders(5)
       .then(setOrders)
@@ -86,7 +73,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
         <StatCard
           icon={Wallet}
-          label="اجمالي المبيعات"
+          label="اجمالي المبيعات (من البداية)"
           value={stats ? formatKWD(stats.totalSales) : ''}
           loading={statsLoading}
           error={statsError}
@@ -101,7 +88,7 @@ export default function Dashboard() {
         />
         <StatCard
           icon={ShoppingCart}
-          label="اجمالي الطلبات"
+          label="اجمالي الطلبات (من البداية)"
           value={stats?.totalOrders}
           loading={statsLoading}
           error={statsError}
@@ -123,8 +110,8 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* Sales overview */}
-      <SalesChart data={sales} loading={salesLoading} error={salesError} />
+      {/* Sales & orders for a chosen period (+ chart) */}
+      <SalesReport />
 
       {/* Recent orders */}
       <RecentOrders orders={orders} loading={ordersLoading} error={ordersError} />

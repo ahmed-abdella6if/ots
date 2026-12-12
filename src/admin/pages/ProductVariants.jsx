@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { getProduct } from '../../services/productService'
 import SizeChartCard from '../components/SizeChartCard'
+import ProductOffersCard from '../components/ProductOffersCard'
 import {
   getProductColors,
   createColor,
@@ -636,6 +637,16 @@ export default function ProductVariants() {
               key={product.id}
               product={product}
               onProductChange={setProduct}
+              onSuccess={setSuccessMessage}
+              onError={setErrorMessage}
+            />
+          )}
+
+          {/* عروض الكمية */}
+          {product && (
+            <ProductOffersCard
+              key={product.id}
+              product={product}
               onSuccess={setSuccessMessage}
               onError={setErrorMessage}
             />

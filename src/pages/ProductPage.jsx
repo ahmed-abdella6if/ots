@@ -21,11 +21,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ImageOff, Minus, Plus, Check, ChevronLeft, Ruler, X } from 'lucide-react'
+import { ImageOff, Minus, Plus, Check, ChevronLeft, Ruler, X, Tag } from 'lucide-react'
 import NotFoundPage from './NotFoundPage'
+import ReviewsSection from '../components/ReviewsSection'
+import { getActiveOffersForProducts } from '../services/offerService'
+import { getProductReviews } from '../services/reviewService'
+import { bundleSaving } from '../utils/offers'
 import { useProductPage } from '../hooks/useProducts'
 import { useCart } from '../hooks/useCart'
-import { trackViewContent, trackAddToCart } from '../utils/metaPixel'
+import { trackViewContent, trackAddToCart } from '../utils/tracking'
 import { useLanguage } from '../hooks/useLanguage'
 import { getLocalizedName } from '../utils/localizedName'
 import { formatKWD } from '../utils/formatPrice'
@@ -89,6 +93,23 @@ export default function ProductPage() {
   const sizeGuideUrl = product?.hideSizeChart
     ? null
     : product?.sizeChartUrl || (product?.category?.slug ? SIZE_GUIDE_BY_CATEGORY_SLUG[product.category.slug] : null)
+
+  // Quantity offers ("3 pieces for X") and admin-added reviews for this
+  // product. Both quietly stay empty if there are none.
+  const [offers, setOffers] = useState([])
+  const [reviews, setReviews] = useState([])
+  const productId = product?.id
+  useEffect(() => {
+    setOffers([])
+    setReviews([])
+    if (!productId) return
+    let isMounted = true
+    getActiveOffersForProducts([productId]).then((o) => isMounted && setOffers(o))
+    getProductReviews(productId).then((r) => isMounted && setReviews(r))
+    return () => {
+      isMounted = false
+    }
+  }, [productId])
 
   // NOTE: every hook below runs unconditionally on every render (Rules of
   // Hooks) — branching on loading/error/notFound only happens in the JSX
@@ -360,6 +381,33 @@ export default function ProductPage() {
             )}
           </div>
 
+          {/* عروض الكمية */}
+          {offers.length > 0 && (
+            <div className="mt-5 rounded-xl border border-dashed border-brand-gold/60 bg-brand-light p-3.5">
+              <p className="flex items-center gap-1.5 text-sm font-bold text-brand mb-2">
+                <Tag size={14} className="text-brand-gold" />
+                {t('product.offersTitle')}
+              </p>
+              <ul className="space-y-1.5">
+                {offers.map((offer) => {
+                  const saving = bundleSaving(offer, unitPrice)
+                  return (
+                    <li key={offer.id} className="flex items-center justify-between gap-3 text-sm text-gray-700">
+                      <span>
+                        {t('product.offerLine', { count: offer.quantity, price: formatKWD(offer.price, language) })}
+                      </span>
+                      {saving > 0 && (
+                        <span className="text-xs font-medium text-green-600">
+                          {t('product.offerSave', { amount: formatKWD(saving, language) })}
+                        </span>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+
           {product.description && (
             <p className="text-sm text-gray-600 mt-5 leading-relaxed whitespace-pre-line">{product.description}</p>
           )}
@@ -500,6 +548,8 @@ export default function ProductPage() {
           </button>
         </div>
       </div>
+
+      <ReviewsSection reviews={reviews} title={t('reviews.productTitle')} className="mt-14" />
 
       {showSizeGuide && sizeGuideUrl && (
         <SizeGuideModal imageUrl={sizeGuideUrl} onClose={() => setShowSizeGuide(false)} />

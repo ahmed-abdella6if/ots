@@ -12,6 +12,8 @@ import HeroSection from '../components/HeroSection'
 import CategoryCard from '../components/CategoryCard'
 import ProductCard from '../components/ProductCard'
 import PolicyLinks from '../components/PolicyLinks'
+import ReviewsSection from '../components/ReviewsSection'
+import { getHomeReviews } from '../services/reviewService'
 import { getHomepageContent } from '../services/settingsService'
 import { getActiveProducts } from '../services/productService'
 import { getActivePromotions } from '../services/discountService'
@@ -58,6 +60,7 @@ export default function HomePage() {
   const [homepageContent, setHomepageContent] = useState(null)
   const [products, setProducts] = useState([])
   const [promotions, setPromotions] = useState([])
+  const [reviews, setReviews] = useState([])
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -76,9 +79,11 @@ export default function HomePage() {
   useEffect(() => {
     let isMounted = true
 
-    Promise.all([getHomepageContent(), getActiveProducts(), getActivePromotions()])
-      .then(([content, activeProducts, activePromotions]) => {
+    // Reviews never reject (they just come back empty), so they can't break the page.
+    Promise.all([getHomepageContent(), getActiveProducts(), getActivePromotions(), getHomeReviews()])
+      .then(([content, activeProducts, activePromotions, homeReviews]) => {
         if (!isMounted) return
+        setReviews(homeReviews)
         setHomepageContent(content)
         setProducts(activeProducts)
         setPromotions(activePromotions)
@@ -234,6 +239,11 @@ export default function HomePage() {
             ))}
           </div>
         </section>
+      )}
+
+      {/* آراء العملاء */}
+      {!loading && reviews.length > 0 && (
+        <ReviewsSection reviews={reviews} title={t('reviews.title')} className="max-w-6xl mx-auto px-4 py-10" />
       )}
 
       <PolicyLinks />

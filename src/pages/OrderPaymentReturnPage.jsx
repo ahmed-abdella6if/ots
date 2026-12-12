@@ -19,7 +19,7 @@ import { CheckCircle2, XCircle, Loader2, AlertCircle } from 'lucide-react'
 import { verifyMyFatoorahPayment } from '../services/paymentService'
 import { getOrderForSuccessPage } from '../services/orderService'
 import { useLanguage } from '../hooks/useLanguage'
-import { trackPurchase } from '../utils/metaPixel'
+import { trackPurchase } from '../utils/tracking'
 
 export default function OrderPaymentReturnPage() {
   const { orderId } = useParams()
@@ -50,7 +50,7 @@ export default function OrderPaymentReturnPage() {
           setStatus('paid')
           // Payment is confirmed server-side at this point, so the sale
           // happened — fire Purchase even if the order can't be read back
-          // (guest orders can't, see metaPixel.js) or the component has
+          // (guest orders can't, see tracking.js) or the component has
           // since unmounted. `result.purchase` is the server's own total.
           getOrderForSuccessPage(orderId)
             .catch(() => null)

@@ -4,12 +4,16 @@
 
 import { formatKWD } from '../../utils/formatPrice'
 
-function formatDayLabel(dateStr) {
-  const d = new Date(dateStr)
+function formatDayLabel(dateStr, granularity) {
+  // 'YYYY-MM' (monthly buckets) or 'YYYY-MM-DD'. Built from parts so the
+  // label is the same calendar day in every timezone.
+  const [y, m, day] = dateStr.split('-').map(Number)
+  const d = new Date(y, m - 1, day || 1)
+  if (granularity === 'month') return d.toLocaleDateString('ar-EG', { month: 'short', year: 'numeric' })
   return d.toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric', month: 'numeric' })
 }
 
-export default function SalesChart({ data, loading, error }) {
+export default function SalesChart({ data, loading, error, subtitle, granularity = 'day' }) {
   if (loading) {
     return (
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
@@ -40,7 +44,7 @@ export default function SalesChart({ data, loading, error }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <h3 className="font-bold text-gray-900 mb-1">نظرة عامة على المبيعات</h3>
-      <p className="text-sm text-gray-400 mb-4">اخر {items.length} ايام</p>
+      <p className="text-sm text-gray-400 mb-4">{subtitle ?? `اخر ${items.length} ايام`}</p>
 
       {!hasAnySales ? (
         <p className="text-sm text-gray-400 py-10 text-center">لا توجد مبيعات في هذه الفترة بعد</p>
@@ -50,7 +54,7 @@ export default function SalesChart({ data, loading, error }) {
             viewBox={`0 0 ${chartWidth} ${chartHeight + 40}`}
             width="100%"
             height={chartHeight + 40}
-            className="min-w-[420px]"
+            style={{ minWidth: Math.max(420, items.length * 46) }}
           >
             {items.map((d, i) => {
               const barHeight = Math.max(2, (d.sales / maxSales) * chartHeight)
@@ -60,7 +64,7 @@ export default function SalesChart({ data, loading, error }) {
               return (
                 <g key={d.date}>
                   <title>
-                    {formatDayLabel(d.date)} — {d.orders} طلب — {formatKWD(d.sales)}
+                    {formatDayLabel(d.date, granularity)} — {d.orders} طلب — {formatKWD(d.sales)}
                   </title>
                   <rect
                     x={x}
@@ -77,7 +81,7 @@ export default function SalesChart({ data, loading, error }) {
                     fontSize="10"
                     className="fill-gray-500"
                   >
-                    {formatDayLabel(d.date)}
+                    {formatDayLabel(d.date, granularity)}
                   </text>
                   <text
                     x={x + barWidth / 2}

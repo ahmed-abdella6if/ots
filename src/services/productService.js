@@ -114,7 +114,7 @@ export async function createProduct({ name, nameEn, description, basePrice, cate
 export async function getProduct(productId) {
   const { data, error } = await supabase
     .from('products')
-    .select('id, name, name_en, base_price, is_active, size_chart_url, hide_size_chart')
+    .select('id, name, name_en, base_price, has_discount, discount_price, is_active, size_chart_url, hide_size_chart')
     .eq('id', productId)
     .single()
 
@@ -125,6 +125,8 @@ export async function getProduct(productId) {
     name: data.name,
     nameEn: data.name_en,
     basePrice: data.base_price,
+    hasDiscount: data.has_discount,
+    discountPrice: data.discount_price,
     isActive: data.is_active,
     sizeChartUrl: data.size_chart_url,
     hideSizeChart: data.hide_size_chart,

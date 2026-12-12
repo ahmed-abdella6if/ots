@@ -6,12 +6,14 @@
 import { Link, useLocation } from 'react-router-dom'
 import { Minus, Plus, Trash2, ShoppingBag, Info } from 'lucide-react'
 import { useCart } from '../hooks/useCart'
+import { useOfferSavings } from '../hooks/useOfferSavings'
 import { useLanguage } from '../hooks/useLanguage'
 import { formatKWD } from '../utils/formatPrice'
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, subtotal } = useCart()
   const { t, language } = useLanguage()
+  const offerSavings = useOfferSavings(items).amount
   // Stage 17 — optional one-time notice from MyOrderDetailPage's "إعادة
   // الطلب" when only some items from the original order could be re-added.
   const notice = useLocation().state?.notice
@@ -113,6 +115,18 @@ export default function CartPage() {
             <span>{t('cart.subtotal')}</span>
             <span className="font-bold text-red-500">{formatKWD(subtotal, language)}</span>
           </div>
+          {offerSavings > 0 && (
+            <>
+              <div className="flex items-center justify-between text-sm text-brand-gold mt-2">
+                <span>{t('cart.offerSavings')}</span>
+                <span>- {formatKWD(offerSavings, language)}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm text-gray-600 mt-2">
+                <span>{t('cart.afterOffers')}</span>
+                <span className="font-bold text-red-500">{formatKWD(subtotal - offerSavings, language)}</span>
+              </div>
+            </>
+          )}
           <p className="text-xs text-gray-400 mt-2">{t('cart.shippingNote')}</p>
           <Link
             to="/checkout"

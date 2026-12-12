@@ -34,10 +34,16 @@ import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
 import { formatKWD } from '../utils/formatPrice'
 import { validateCheckoutFields, MIN_BIRTH_YEAR, todayISO } from '../utils/validators'
-import { validateCartForCheckout, createOrder, calculateShippingCost, FREE_SHIPPING_MIN_QUANTITY } from '../services/orderService'
+import {
+  validateCartForCheckout,
+  createOrder,
+  calculateShippingCost,
+  calculateOfferDiscount,
+  FREE_SHIPPING_MIN_QUANTITY,
+} from '../services/orderService'
 import { validateDiscountCode } from '../services/discountService'
 import { getStoreSettings } from '../services/settingsService'
-import { trackInitiateCheckout, rememberPendingPurchase } from '../utils/metaPixel'
+import { trackInitiateCheckout, rememberPendingPurchase } from '../utils/tracking'
 
 // STAGE 24 FIX — this was the list of Egyptian governorates on a
 // Kuwait-based store (see src/utils/validators.js for the matching phone
@@ -203,7 +209,28 @@ export default function CheckoutPage() {
     () => Math.round(okItems.reduce((sum, i) => sum + i.lineTotal, 0) * 100) / 100,
     [okItems]
   )
-  const discountAmount = discount ? Math.min(discount.discountAmount, subtotal) : 0
+
+  // Quantity offers ("3 pieces for X") — read from the database for the
+  // validated lines. null until loaded; createOrder() recomputes it itself.
+  const [offerDiscount, setOfferDiscount] = useState(null)
+  useEffect(() => {
+    let isMounted = true
+    if (okItems.length === 0) {
+      setOfferDiscount(0)
+      return
+    }
+    calculateOfferDiscount(okItems)
+      .then((r) => isMounted && setOfferDiscount(r.amount))
+      .catch(() => isMounted && setOfferDiscount(0))
+    return () => {
+      isMounted = false
+    }
+  }, [okItems])
+  const offerAmount = Math.min(offerDiscount || 0, subtotal)
+  // Discount codes apply to what is left after the offers.
+  const netSubtotal = Math.round((subtotal - offerAmount) * 100) / 100
+  const codeAmount = discount ? Math.min(discount.discountAmount, netSubtotal) : 0
+  const discountAmount = Math.round((offerAmount + codeAmount) * 100) / 100
 
   // STAGE 28 — total quantity from the same trusted, validated `okItems`
   // subtotal is computed from (never raw cartItems / client state).
@@ -260,10 +287,10 @@ export default function CheckoutPage() {
   // validated cart is available.
   const checkoutTracked = useRef(false)
   useEffect(() => {
-    if (checkoutTracked.current || okItems.length === 0) return
+    if (checkoutTracked.current || okItems.length === 0 || offerDiscount === null) return
     checkoutTracked.current = true
-    trackInitiateCheckout({ items: okItems, value: subtotal })
-  }, [okItems, subtotal])
+    trackInitiateCheckout({ items: okItems, value: netSubtotal })
+  }, [okItems, netSubtotal, offerDiscount])
 
   async function handleApplyDiscount(e) {
     e.preventDefault()
@@ -272,7 +299,7 @@ export default function CheckoutPage() {
     setDiscountError('')
     setDiscountChecking(true)
     try {
-      const result = await validateDiscountCode(discountInput, subtotal)
+      const result = await validateDiscountCode(discountInput, netSubtotal)
       if (!result.valid) {
         setDiscount(null)
         setDiscountError(getDiscountErrorMessages(t)[result.reason] || t('checkout.discountInvalid'))
@@ -325,10 +352,12 @@ export default function CheckoutPage() {
       }
 
       const freshSubtotal = Math.round(freshOk.reduce((sum, i) => sum + i.lineTotal, 0) * 100) / 100
+      const freshOffer = await calculateOfferDiscount(freshOk)
+      const freshNetSubtotal = Math.round((freshSubtotal - Math.min(freshOffer.amount, freshSubtotal)) * 100) / 100
 
       let freshDiscount = null
       if (discount) {
-        const discountResult = await validateDiscountCode(discount.code, freshSubtotal)
+        const discountResult = await validateDiscountCode(discount.code, freshNetSubtotal)
         if (!discountResult.valid) {
           setDiscount(null)
           setDiscountError(getDiscountErrorMessages(t)[discountResult.reason] || t('checkout.discountInvalid'))
@@ -648,10 +677,16 @@ export default function CheckoutPage() {
               <span>{t('checkout.subtotal')}</span>
               <span className="text-red-500 font-medium">{formatKWD(subtotal, language)}</span>
             </div>
-            {discountAmount > 0 && (
+            {offerAmount > 0 && (
+              <div className="flex items-center justify-between text-brand-gold">
+                <span>{t('checkout.offerDiscount')}</span>
+                <span>- {formatKWD(offerAmount, language)}</span>
+              </div>
+            )}
+            {codeAmount > 0 && (
               <div className="flex items-center justify-between text-brand-gold">
                 <span>{t('checkout.discount')}</span>
-                <span>- {formatKWD(discountAmount, language)}</span>
+                <span>- {formatKWD(codeAmount, language)}</span>
               </div>
             )}
             <div className="flex items-center justify-between text-gray-600">

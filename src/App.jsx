@@ -42,6 +42,7 @@ import OrderDetail from './admin/pages/OrderDetail'
 import Customers from './admin/pages/Customers'
 import Discounts from './admin/pages/Discounts'
 import HomepageManagement from './admin/pages/HomepageManagement'
+import Reviews from './admin/pages/Reviews'
 import Settings from './admin/pages/Settings'
 
 export default function App() {
@@ -89,6 +90,7 @@ export default function App() {
           <Route path="customers" element={<Customers />} />
           <Route path="discounts" element={<Discounts />} />
           <Route path="homepage" element={<HomepageManagement />} />
+          <Route path="reviews" element={<Reviews />} />
           <Route path="settings" element={<Settings />} />
         </Route>
       </Route>
