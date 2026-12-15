@@ -13,6 +13,7 @@
 // supabase/schema.sql).
 
 import { supabase } from '../lib/supabaseClient'
+import { getMetaContext } from '../utils/metaCapi'
 
 // FIX (live testing): supabase-js's functions.invoke() sets `data: null`
 // whenever the Edge Function returns a non-2xx status — the actual JSON
@@ -49,7 +50,8 @@ async function readInvokeError(error, fallbackMessage) {
  */
 export async function createMyFatoorahPayment(orderId) {
   const { data, error } = await supabase.functions.invoke('myfatoorah-create-payment', {
-    body: { orderId, redirectOrigin: window.location.origin },
+    // `tracking` is stored for the server-side Meta Purchase after payment.
+    body: { orderId, redirectOrigin: window.location.origin, tracking: getMetaContext() },
   })
 
   if (error) {

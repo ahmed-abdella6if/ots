@@ -6,8 +6,18 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { trackPageView } from '../utils/tracking'
+import { setTrackingUser } from '../utils/metaCapi'
+import { useAuth } from '../hooks/useAuth'
 
 export default function PixelRouteTracker() {
+  // Logged-in customer's details improve Meta's event matching (hashed server-side).
+  const { user, profile } = useAuth()
+  useEffect(() => {
+    setTrackingUser(
+      user ? { email: user.email, phone: profile?.phone, fullName: profile?.full_name } : null
+    )
+  }, [user, profile])
+
   const { pathname } = useLocation()
   const isFirstRender = useRef(true)
 

@@ -29,6 +29,7 @@ import { corsHeaders, jsonResponse } from '../_shared/cors.ts'
 import { adminClient } from '../_shared/supabaseAdmin.ts'
 import { getPaymentDetails } from '../_shared/myfatoorah.ts'
 import { notifyNewOrder } from '../_shared/notifyNewOrder.ts'
+import { sendMetaPurchase } from '../_shared/metaPurchase.ts'
 
 // Documented field order for the "TransactionsStatusChanged" event
 // (EventCode 1) per MyFatoorah's webhook signature guidance. VERIFY this
@@ -108,6 +109,9 @@ Deno.serve(async (req: Request) => {
       .eq('id', customerReference)
       .maybeSingle()
 
+    // Already paid: only retries a server-side Purchase that failed earlier.
+    if (order?.payment_status === 'paid') await sendMetaPurchase(order.id)
+
     if (!order || order.payment_status === 'paid') {
       // Unknown order, or already confirmed (e.g. by the return-page
       // verification racing ahead of this webhook) — idempotent no-op.
@@ -132,7 +136,9 @@ Deno.serve(async (req: Request) => {
         .neq('payment_status', 'paid')
         .select('id')
 
-      if (flipped && flipped.length > 0) await notifyNewOrder(order.id)
+      if (flipped && flipped.length > 0) {
+        await Promise.all([notifyNewOrder(order.id), sendMetaPurchase(order.id, true)])
+      }
     }
 
     return jsonResponse({ ok: true })

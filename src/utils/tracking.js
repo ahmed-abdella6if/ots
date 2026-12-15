@@ -9,6 +9,8 @@
 // (components/PixelRouteTracker.jsx) covers every in-app route change after
 // that. Every event carries currency KWD.
 
+import { newEventId, sendServerEvent } from './metaCapi'
+
 const CURRENCY = 'KWD'
 
 // ---- Per-platform senders ----------------------------------------------
@@ -65,6 +67,13 @@ export function trackPageView() {
 }
 
 export function trackViewContent({ id, name, price, category }) {
+  // One id shared by the pixel and the Conversions API copy (de-duplication).
+  const eventId = newEventId()
+  sendServerEvent('ViewContent', eventId, {
+    value: round(price),
+    contentName: name,
+    items: [{ productId: id, quantity: 1, unitPrice: round(price) }],
+  })
   fb('ViewContent', {
     content_ids: [String(id)],
     content_type: 'product',
@@ -72,7 +81,7 @@ export function trackViewContent({ id, name, price, category }) {
     content_category: category || undefined,
     value: round(price),
     currency: CURRENCY,
-  })
+  }, { eventID: eventId })
   snap('VIEW_CONTENT', {
     item_ids: [String(id)],
     item_category: category || undefined,
@@ -89,6 +98,12 @@ export function trackViewContent({ id, name, price, category }) {
 
 export function trackAddToCart({ id, name, price, quantity }) {
   const qty = Number(quantity) || 1
+  const eventId = newEventId()
+  sendServerEvent('AddToCart', eventId, {
+    value: round(price * qty),
+    contentName: name,
+    items: [{ productId: id, quantity: qty, unitPrice: round(price) }],
+  })
   fb('AddToCart', {
     content_ids: [String(id)],
     content_type: 'product',
@@ -96,7 +111,7 @@ export function trackAddToCart({ id, name, price, quantity }) {
     contents: [{ id: String(id), quantity: qty, item_price: round(price) }],
     value: round(price * qty),
     currency: CURRENCY,
-  })
+  }, { eventID: eventId })
   snap('ADD_CART', {
     item_ids: [String(id)],
     price: round(price * qty),
@@ -113,6 +128,8 @@ export function trackAddToCart({ id, name, price, quantity }) {
 
 // items: [{ productId, quantity, unitPrice }]
 export function trackInitiateCheckout({ items, value }) {
+  const eventId = newEventId()
+  sendServerEvent('InitiateCheckout', eventId, { value: round(value), items })
   fb('InitiateCheckout', {
     content_ids: items.map((i) => String(i.productId)),
     content_type: 'product',
@@ -124,7 +141,7 @@ export function trackInitiateCheckout({ items, value }) {
     num_items: totalQty(items),
     value: round(value),
     currency: CURRENCY,
-  })
+  }, { eventID: eventId })
   snap('START_CHECKOUT', {
     item_ids: items.map((i) => String(i.productId)),
     price: round(value),
@@ -261,7 +278,7 @@ export function trackPurchase({ orderId, verified, order }) {
       value: round(data.value),
       currency: CURRENCY,
     },
-    // eventID lets Meta de-duplicate if a server-side event is ever added.
+    // Same id as the server-side Purchase (Conversions API) so Meta counts one.
     { eventID: `order_${orderId}` }
   )
 

@@ -42,6 +42,7 @@
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts'
 import { adminClient, getCallerUserId } from '../_shared/supabaseAdmin.ts'
 import { createPayment } from '../_shared/myfatoorah.ts'
+import { saveOrderTracking } from '../_shared/metaPurchase.ts'
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
@@ -49,7 +50,7 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { orderId, redirectOrigin } = await req.json()
+    const { orderId, redirectOrigin, tracking } = await req.json()
     if (!orderId || typeof orderId !== 'string') {
       return jsonResponse({ error: 'invalid_request', message: 'orderId is required' }, 400)
     }
@@ -104,6 +105,9 @@ Deno.serve(async (req: Request) => {
     const redirectionUrl = `${origin.replace(/\/$/, '')}/order-payment/${order.id}/return`
 
     const digitsOnlyPhone = (order.customer_phone || '').replace(/\D/g, '') || undefined
+
+    // Browser context for the server-side Meta Purchase sent after payment.
+    await saveOrderTracking(req, order.id, tracking)
 
     let payment
     try {

@@ -31,6 +31,7 @@ import { corsHeaders, jsonResponse } from '../_shared/cors.ts'
 import { adminClient, getCallerUserId } from '../_shared/supabaseAdmin.ts'
 import { getPaymentDetails } from '../_shared/myfatoorah.ts'
 import { notifyNewOrder } from '../_shared/notifyNewOrder.ts'
+import { sendMetaPurchase } from '../_shared/metaPurchase.ts'
 
 // Trusted order summary returned alongside `paid: true`, read from OUR
 // database here (never from the browser). The storefront uses it as the
@@ -96,6 +97,8 @@ Deno.serve(async (req: Request) => {
     // Already verified earlier (e.g. the customer refreshed this page, or
     // the async webhook — see myfatoorah-webhook — already confirmed it).
     if (order.payment_status === 'paid') {
+      // Retries the server-side Purchase if an earlier send failed (no-op if sent).
+      await sendMetaPurchase(order.id)
       return jsonResponse({ paid: true, orderStatus: order.order_status, purchase: await purchaseSummary(supabase, order) })
     }
 
@@ -172,7 +175,9 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'server_error', message: 'تم الدفع لكن تعذر تحديث حالة الطلب، سنقوم بمراجعته' }, 500)
     }
 
-    if (flipped && flipped.length > 0) await notifyNewOrder(order.id)
+    if (flipped && flipped.length > 0) {
+      await Promise.all([notifyNewOrder(order.id), sendMetaPurchase(order.id, true)])
+    }
 
     return jsonResponse({ paid: true, orderStatus: order.order_status, purchase: await purchaseSummary(supabase, order) })
   } catch (err) {
