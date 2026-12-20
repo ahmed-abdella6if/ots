@@ -43,6 +43,8 @@ export default function ProductForm() {
   const [nameEn, setNameEn] = useState('')
   const [description, setDescription] = useState('')
   const [price, setPrice] = useState('')
+  const [hasDiscount, setHasDiscount] = useState(false)
+  const [discountPrice, setDiscountPrice] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [isActive, setIsActive] = useState(true)
 
@@ -105,6 +107,8 @@ export default function ProductForm() {
         setNameEn(product.nameEn || '')
         setDescription(product.description)
         setPrice(String(product.basePrice))
+        setHasDiscount(product.hasDiscount)
+        setDiscountPrice(product.discountPrice != null ? String(product.discountPrice) : '')
         setCategoryId(product.categoryId || '')
         setIsActive(product.isActive)
         setExistingImages(images)
@@ -263,6 +267,14 @@ export default function ProductForm() {
       errors.price = 'السعر يجب ان يكون رقما صحيحا'
     }
 
+    if (hasDiscount) {
+      if (!discountPrice.trim() || Number.isNaN(Number(discountPrice)) || Number(discountPrice) < 0) {
+        errors.discountPrice = 'سعر الخصم مطلوب ويجب ان يكون رقما صحيحا'
+      } else if (!errors.price && Number(discountPrice) >= Number(price)) {
+        errors.discountPrice = 'سعر الخصم يجب ان يكون اقل من السعر الاصلي'
+      }
+    }
+
     if (!categoryId) {
       errors.categoryId = 'يجب اختيار التصنيف'
     }
@@ -279,6 +291,8 @@ export default function ProductForm() {
         nameEn,
         description,
         basePrice: Number(price),
+        hasDiscount,
+        discountPrice: hasDiscount ? Number(discountPrice) : null,
         categoryId,
         isActive,
       })
@@ -326,6 +340,8 @@ export default function ProductForm() {
         nameEn,
         description,
         basePrice: Number(price),
+        hasDiscount,
+        discountPrice: hasDiscount ? Number(discountPrice) : null,
         categoryId,
         isActive,
       })
@@ -538,6 +554,45 @@ export default function ProductForm() {
               placeholder="0.00"
             />
             {fieldErrors.price && <p className="text-xs text-red-500 mt-1">{fieldErrors.price}</p>}
+          </div>
+
+          <div className="rounded-xl bg-red-50/60 border border-red-100 p-3 space-y-3">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hasDiscount}
+                onChange={(e) => setHasDiscount(e.target.checked)}
+                className="accent-brand"
+              />
+              عليه خصم (يظهر في قسم التخفيضات)
+            </label>
+
+            {hasDiscount && (
+              <div>
+                <label htmlFor="discountPrice" className="block text-sm font-medium text-gray-700 mb-1.5">
+                  السعر بعد الخصم (د.ك)
+                </label>
+                <input
+                  id="discountPrice"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={discountPrice}
+                  onChange={(e) => setDiscountPrice(e.target.value)}
+                  className={`w-full rounded-xl border px-3 py-2.5 text-sm outline-none bg-white transition-colors focus:ring-2 focus:ring-brand-gold/40 ${
+                    fieldErrors.discountPrice ? 'border-red-300' : 'border-gray-200 focus:border-brand-gold'
+                  }`}
+                  placeholder="0.00"
+                />
+                {fieldErrors.discountPrice && (
+                  <p className="text-xs text-red-500 mt-1">{fieldErrors.discountPrice}</p>
+                )}
+                <p className="text-xs text-gray-400 mt-1">
+                  يظهر للعميل السعر الاصلي عليه خط، وبجانبه السعر بعد الخصم.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

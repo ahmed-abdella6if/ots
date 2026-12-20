@@ -86,7 +86,7 @@ function generateSku() {
  *
  * @param {{ name: string, description?: string, basePrice: number, categoryId: string, isActive: boolean }} productData
  */
-export async function createProduct({ name, nameEn, description, basePrice, categoryId, isActive }) {
+export async function createProduct({ name, nameEn, description, basePrice, hasDiscount, discountPrice, categoryId, isActive }) {
   const { data, error } = await supabase
     .from('products')
     .insert({
@@ -95,6 +95,8 @@ export async function createProduct({ name, nameEn, description, basePrice, cate
       slug: generateUniqueSlug(name),
       description: description?.trim() || null,
       base_price: basePrice,
+      has_discount: !!hasDiscount,
+      discount_price: hasDiscount ? discountPrice : null,
       category_id: categoryId,
       is_active: isActive,
       sku: generateSku(),
@@ -158,7 +160,7 @@ export async function setProductSizeChart(productId, { sizeChartUrl, hideSizeCha
 export async function getProductById(productId) {
   const { data, error } = await supabase
     .from('products')
-    .select('id, name, name_en, description, base_price, category_id, is_active')
+    .select('id, name, name_en, description, base_price, has_discount, discount_price, category_id, is_active')
     .eq('id', productId)
     .single()
 
@@ -170,6 +172,8 @@ export async function getProductById(productId) {
     nameEn: data.name_en,
     description: data.description || '',
     basePrice: data.base_price,
+    hasDiscount: !!data.has_discount,
+    discountPrice: data.discount_price,
     categoryId: data.category_id,
     isActive: data.is_active,
   }
@@ -182,7 +186,7 @@ export async function getProductById(productId) {
  * @param {string} productId
  * @param {{ name: string, description?: string, basePrice: number, categoryId: string, isActive: boolean }} productData
  */
-export async function updateProduct(productId, { name, nameEn, description, basePrice, categoryId, isActive }) {
+export async function updateProduct(productId, { name, nameEn, description, basePrice, hasDiscount, discountPrice, categoryId, isActive }) {
   const { data, error } = await supabase
     .from('products')
     .update({
@@ -190,6 +194,8 @@ export async function updateProduct(productId, { name, nameEn, description, base
       name_en: nameEn?.trim() || null,
       description: description?.trim() || null,
       base_price: basePrice,
+      has_discount: !!hasDiscount,
+      discount_price: hasDiscount ? discountPrice : null,
       category_id: categoryId,
       is_active: isActive,
     })
@@ -344,6 +350,69 @@ export async function getProductsByCategoryId(categoryId) {
       colors: mapColors(product.colors),
     }
   })
+}
+
+// A product counts as "on sale" when the admin turned the discount on AND set
+// a price — the same rule ProductCard uses to show the discounted price.
+const SALE_FILTER_COLUMNS = `id, name, name_en, slug, base_price, has_discount, discount_price, is_bestseller, created_at,
+       category:categories(slug),
+       images:product_images(image_url, is_primary, sort_order),
+       colors:product_colors(id, name, hex_code, sort_order)`
+
+/**
+ * True when at least one active product is really on sale. Light query used by
+ * the navbar to decide whether to show the "Sale" link.
+ */
+export async function hasDiscountedProducts() {
+  const { data, error } = await supabase
+    .from('products')
+    .select('base_price, discount_price')
+    .eq('is_active', true)
+    .eq('has_discount', true)
+    .not('discount_price', 'is', null)
+  if (error) throw error
+  return (data || []).some((p) => Number(p.discount_price) < Number(p.base_price))
+}
+
+/**
+ * Fetches every active product that is on sale, for the customer "Sale" page.
+ * Same shape as getActiveProducts. Products whose discount price isn't below
+ * the regular price are skipped so nothing shows a fake "sale".
+ */
+export async function getDiscountedProducts() {
+  const { data, error } = await supabase
+    .from('products')
+    .select(SALE_FILTER_COLUMNS)
+    .eq('is_active', true)
+    .eq('has_discount', true)
+    .not('discount_price', 'is', null)
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+
+  return (data || [])
+    .filter((product) => Number(product.discount_price) < Number(product.base_price))
+    .map((product) => {
+      const images = product.images || []
+      const primary = images.find((img) => img.is_primary)
+      const fallback = [...images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]
+      const image = primary || fallback
+
+      return {
+        id: product.id,
+        name: product.name,
+        nameEn: product.name_en,
+        slug: product.slug,
+        basePrice: product.base_price,
+        hasDiscount: product.has_discount,
+        discountPrice: product.discount_price,
+        isBestseller: product.is_bestseller,
+        createdAt: product.created_at,
+        categorySlug: product.category?.slug || null,
+        imageUrl: image?.image_url || null,
+        colors: mapColors(product.colors),
+      }
+    })
 }
 
 /**

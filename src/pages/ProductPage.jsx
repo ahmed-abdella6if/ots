@@ -373,8 +373,8 @@ export default function ProductPage() {
           <div className="flex items-center gap-3 mt-3">
             {product.hasDiscount && product.discountPrice != null ? (
               <>
-                <span className="text-xl font-bold text-red-500">{formatKWD(unitPrice, language)}</span>
                 <span className="text-sm text-gray-400 line-through">{formatKWD(product.basePrice, language)}</span>
+                <span className="text-xl font-bold text-red-500">{formatKWD(unitPrice, language)}</span>
               </>
             ) : (
               <span className="text-xl font-bold text-red-500">{formatKWD(unitPrice, language)}</span>

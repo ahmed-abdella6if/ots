@@ -55,7 +55,7 @@ function LanguageSwitcher({ compact = false }) {
   )
 }
 
-export default function Navbar({ storeSettings, categories }) {
+export default function Navbar({ storeSettings, categories, hasSale = false }) {
   const [isMenuOpen, setMenuOpen] = useState(false)
   const [isAccountMenuOpen, setAccountMenuOpen] = useState(false)
   const { totalItems } = useCart()
@@ -112,6 +112,11 @@ export default function Navbar({ storeSettings, categories }) {
               {getLocalizedName(cat, language)}
             </Link>
           ))}
+          {hasSale && (
+            <Link to="/sale" className="text-sm font-bold text-red-500 hover:text-red-600 transition-colors">
+              {t('nav.sale')}
+            </Link>
+          )}
         </nav>
 
         <div className="flex items-center gap-3">
@@ -219,6 +224,15 @@ export default function Navbar({ storeSettings, categories }) {
                 <ChevronDown size={16} className="text-gray-500" />
               </Link>
             ))}
+            {hasSale && (
+              <Link
+                to="/sale"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center justify-between py-3.5 text-base font-bold text-red-400 hover:text-red-300 transition-colors border-t border-gray-800"
+              >
+                {t('nav.sale')}
+              </Link>
+            )}
 
             <div className="border-t border-gray-800 mt-1 pt-2">
               {user ? (

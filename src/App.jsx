@@ -13,6 +13,7 @@ import PixelRouteTracker from './components/PixelRouteTracker'
 // Customer pages
 import HomePage from './pages/HomePage'
 import CategoryPage from './pages/CategoryPage'
+import SalePage from './pages/SalePage'
 import ProductPage from './pages/ProductPage'
 import CartPage from './pages/CartPage'
 import CheckoutPage from './pages/CheckoutPage'
@@ -55,6 +56,7 @@ export default function App() {
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/category/:slug" element={<CategoryPage />} />
+        <Route path="/sale" element={<SalePage />} />
         <Route path="/product/:slug" element={<ProductPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />

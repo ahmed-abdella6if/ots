@@ -65,12 +65,12 @@ export default function ProductCard({ product }) {
         <div className="flex items-center gap-2 mt-1.5">
           {hasDiscount && discountPrice != null ? (
             <>
-              <span className="text-sm font-bold text-red-500">
-                {formatKWD(discountPrice, language)}
+              <span className="text-xs text-gray-500 line-through">
+                {formatKWD(basePrice, language)}
               </span>
 
-              <span className="text-xs text-gray-400 line-through">
-                {formatKWD(basePrice, language)}
+              <span className="text-sm font-bold text-red-500">
+                {formatKWD(discountPrice, language)}
               </span>
             </>
           ) : (

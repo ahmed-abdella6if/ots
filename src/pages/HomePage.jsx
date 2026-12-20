@@ -53,7 +53,7 @@ function SectionTitle({ children }) {
 }
 
 export default function HomePage() {
-  const { storeSettings, categories } = useOutletContext() ?? { storeSettings: null, categories: [] }
+  const { storeSettings, categories, hasSale } = useOutletContext() ?? { storeSettings: null, categories: [], hasSale: false }
   const location = useLocation()
   const { t, language } = useLanguage()
 
@@ -146,6 +146,19 @@ export default function HomePage() {
               </Link>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* التخفيضات */}
+      {hasSale && (
+        <section className="max-w-6xl mx-auto px-4 pt-10">
+          <Link
+            to="/sale"
+            className="flex items-center justify-between gap-4 rounded-2xl bg-red-500 hover:bg-red-600 transition-colors text-white px-6 py-5"
+          >
+            <span className="text-lg font-bold">{t('sale.banner')}</span>
+            <span className="text-sm font-medium border border-white/60 rounded-full px-4 py-1.5 shrink-0">{t('category.shopNow')}</span>
+          </Link>
         </section>
       )}
 

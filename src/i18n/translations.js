@@ -32,6 +32,7 @@ const translations = {
   // Navbar
   // ---------------------------------------------------------------------
   'nav.home': { ar: 'الرئيسية', en: 'Home' },
+  'nav.sale': { ar: 'تخفيضات', en: 'Sale' },
   'nav.account': { ar: 'الحساب', en: 'Account' },
   'nav.myOrders': { ar: 'طلباتي', en: 'My Orders' },
   'nav.logout': { ar: 'تسجيل الخروج', en: 'Log out' },
@@ -66,6 +67,10 @@ const translations = {
   'category.shopNow': { ar: 'تسوق الان', en: 'Shop now' },
   'category.loadError': { ar: 'حدث خطأ أثناء تحميل التصنيف', en: 'Failed to load category' },
   'category.noProducts': { ar: 'لا توجد منتجات في هذا التصنيف حاليا', en: 'No products in this category right now' },
+
+  'sale.subtitle': { ar: 'منتجات عليها خصم لفترة محدودة', en: 'Products on sale for a limited time' },
+  'sale.noProducts': { ar: 'لا توجد تخفيضات حاليا', en: 'No sale items right now' },
+  'sale.banner': { ar: 'تخفيضات على منتجات مختارة', en: 'Sale on selected products' },
 
   // ---------------------------------------------------------------------
   // Product

@@ -5,3 +5,9 @@
 # header instead of a JWT (see functions/notify-new-order/index.ts).
 [functions.notify-new-order]
 verify_jwt = false
+
+# Called by MyFatoorah, which cannot send a Supabase JWT. Protected instead by the
+# MyFatoorah-Signature check and by re-verifying every payment with MyFatoorah
+# itself before an order is marked paid (see functions/myfatoorah-webhook/index.ts).
+[functions.myfatoorah-webhook]
+verify_jwt = false
