@@ -1,23 +1,28 @@
-// "Sale" page: every active product that currently has a discount. It is a
-// virtual category — nothing to create in the admin; marking a product as
-// discounted (and setting its discount price) is what lists it here.
+// "Sale" page: every active product with a discounted price or a quantity
+// offer. It is a virtual category — nothing to create in the admin; setting a
+// discount or adding an offer on a product is what lists it here.
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import ProductCard from '../components/ProductCard'
-import { getDiscountedProducts } from '../services/productService'
+import SetOfferCard from '../components/SetOfferCard'
+import { getActiveSets } from '../services/offerService'
+import { getSaleProducts } from '../services/productService'
 import { useLanguage } from '../hooks/useLanguage'
 
 export default function SalePage() {
   const { t } = useLanguage()
   const [products, setProducts] = useState([])
+  const [sets, setSets] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
 
   useEffect(() => {
     let isMounted = true
-    getDiscountedProducts()
+    // Sets load on their own: a failure there never hides the products.
+    getActiveSets().then((list) => isMounted && setSets(list))
+    getSaleProducts()
       .then((list) => {
         if (isMounted) setProducts(list)
       })
@@ -47,6 +52,14 @@ export default function SalePage() {
         <h1 className="text-2xl font-bold text-red-500">{t('nav.sale')}</h1>
         <p className="text-sm text-gray-500 mt-2 max-w-2xl">{t('sale.subtitle')}</p>
       </div>
+
+      {sets.length > 0 && (
+        <div className="grid sm:grid-cols-2 gap-4 mb-8">
+          {sets.map((set) => (
+            <SetOfferCard key={set.id} set={set} />
+          ))}
+        </div>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">

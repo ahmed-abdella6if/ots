@@ -12,7 +12,7 @@ import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import { getStoreSettings } from '../services/settingsService'
 import { getHomepageCategories } from '../services/categoryService'
-import { hasDiscountedProducts } from '../services/productService'
+import { hasSaleProducts } from '../services/productService'
 import { useLanguage } from '../hooks/useLanguage'
 
 export default function MainLayout() {
@@ -41,7 +41,7 @@ export default function MainLayout() {
       })
 
     // Separate from the above so a failure here never hides the categories.
-    hasDiscountedProducts()
+    hasSaleProducts()
       .then((value) => {
         if (isMounted) setHasSale(value)
       })

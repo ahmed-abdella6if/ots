@@ -115,7 +115,8 @@ export default function ProductOffersCard({ product, onSuccess, onError }) {
       </div>
       <p className="text-xs text-gray-500">
         مثال: 3 قطع بسعر 5 د.ك. العميل يحصل على العرض تلقائيا لما يشتري هذه الكمية (من اي لون او مقاس)،
-        والباقي بسعر القطعة العادي. السعر الحالي للقطعة: {formatKWD(normalPrice)}
+        والباقي بسعر القطعة العادي. المنتج اللي عليه عرض شغال يظهر تلقائيا في قسم التخفيضات. السعر الحالي
+        للقطعة: {formatKWD(normalPrice)}
       </p>
 
       {loading ? (
@@ -188,7 +189,7 @@ export default function ProductOffersCard({ product, onSuccess, onError }) {
                 inputMode="numeric"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                placeholder="3"
+                placeholder="6"
                 className="w-24 rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:border-brand-gold"
               />
             </label>

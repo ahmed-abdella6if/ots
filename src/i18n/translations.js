@@ -68,7 +68,14 @@ const translations = {
   'category.loadError': { ar: 'حدث خطأ أثناء تحميل التصنيف', en: 'Failed to load category' },
   'category.noProducts': { ar: 'لا توجد منتجات في هذا التصنيف حاليا', en: 'No products in this category right now' },
 
-  'sale.subtitle': { ar: 'منتجات عليها خصم لفترة محدودة', en: 'Products on sale for a limited time' },
+  'sale.subtitle': { ar: 'خصومات وعروض على الكميات لفترة محدودة', en: 'Discounts and multi-buy offers for a limited time' },
+  'sale.offerBadge': { ar: 'عرض', en: 'Offer' },
+  'sale.pieces': { ar: '{count} قطع:', en: '{count} pieces:' },
+  'sale.mixPieces': { ar: 'مكس {count} قطع:', en: 'Mix {count} pieces:' },
+  'sale.inSet': { ar: 'ضمن طقم بـ {price}', en: 'Part of a set for {price}' },
+  'sale.setTitle': { ar: 'اشتريهم مع بعض', en: 'Buy them together' },
+  'sale.setHint': { ar: 'اضف كل قطع الطقم الى السلة والسعر يتطبق تلقائيا', en: 'Add every item to your cart and the set price applies automatically' },
+  'sale.thisProduct': { ar: 'هذا المنتج', en: 'This product' },
   'sale.noProducts': { ar: 'لا توجد تخفيضات حاليا', en: 'No sale items right now' },
   'sale.banner': { ar: 'تخفيضات على منتجات مختارة', en: 'Sale on selected products' },
 
@@ -88,6 +95,7 @@ const translations = {
   'product.offersTitle': { ar: 'عروض الكمية', en: 'Quantity offers' },
   'product.offerLine': { ar: '{count} قطع بـ {price}', en: '{count} pieces for {price}' },
   'product.offerSave': { ar: 'وفّر {amount}', en: 'Save {amount}' },
+  'product.mixOfferLine': { ar: 'اي {count} قطع من هذا المنتج والمنتجات التالية بـ {price}', en: 'Any {count} pieces from this and the products below for {price}' },
   'reviews.title': { ar: 'آراء عملائنا', en: 'What our customers say' },
   'reviews.productTitle': { ar: 'آراء العملاء عن هذا المنتج', en: 'Customer reviews' },
   'reviews.close': { ar: 'إغلاق', en: 'Close' },

@@ -21,6 +21,7 @@ import {
   deleteProductImage,
   setPrimaryImage,
 } from '../../services/productImageService'
+import ProductOffersCard from '../components/ProductOffersCard'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -45,6 +46,9 @@ export default function ProductForm() {
   const [price, setPrice] = useState('')
   const [hasDiscount, setHasDiscount] = useState(false)
   const [discountPrice, setDiscountPrice] = useState('')
+  // Edit mode: the product as saved, for the quantity offers card.
+  const [savedProduct, setSavedProduct] = useState(null)
+  const [offerNotice, setOfferNotice] = useState(null) // { ok, text }
   const [categoryId, setCategoryId] = useState('')
   const [isActive, setIsActive] = useState(true)
 
@@ -103,6 +107,7 @@ export default function ProductForm() {
     Promise.all([getProductById(productId), getProductImages(productId)])
       .then(([product, images]) => {
         if (!isMounted) return
+        setSavedProduct(product)
         setName(product.name)
         setNameEn(product.nameEn || '')
         setDescription(product.description)
@@ -872,6 +877,31 @@ export default function ProductForm() {
           </button>
         </div>
       </form>
+
+      {/* عروض الكمية — outside the product form: each offer saves on its own */}
+      <div className="mt-6 space-y-3">
+        {isEditMode && savedProduct ? (
+          <>
+            {offerNotice && (
+              <p
+                role="status"
+                className={`text-sm rounded-xl px-3 py-2.5 ${offerNotice.ok ? 'text-green-700 bg-green-50' : 'text-red-600 bg-red-50'}`}
+              >
+                {offerNotice.text}
+              </p>
+            )}
+            <ProductOffersCard
+              product={savedProduct}
+              onSuccess={(text) => setOfferNotice({ ok: true, text })}
+              onError={(text) => setOfferNotice({ ok: false, text })}
+            />
+          </>
+        ) : (
+          <p className="text-xs text-gray-400">
+            بعد حفظ المنتج افتحه من "تعديل" لاضافة عروض الكمية (مثال: 6 قطع بسعر خاص).
+          </p>
+        )}
+      </div>
     </div>
   )
 }

@@ -27,6 +27,7 @@ import ReviewsSection from '../components/ReviewsSection'
 import { getActiveOffersForProducts } from '../services/offerService'
 import { getProductReviews } from '../services/reviewService'
 import { bundleSaving } from '../utils/offers'
+import SetOfferCard from '../components/SetOfferCard'
 import { useProductPage } from '../hooks/useProducts'
 import { useCart } from '../hooks/useCart'
 import { trackViewContent, trackAddToCart } from '../utils/tracking'
@@ -382,14 +383,14 @@ export default function ProductPage() {
           </div>
 
           {/* عروض الكمية */}
-          {offers.length > 0 && (
+          {offers.some((o) => !o.isSet) && (
             <div className="mt-5 rounded-xl border border-dashed border-brand-gold/60 bg-brand-light p-3.5">
               <p className="flex items-center gap-1.5 text-sm font-bold text-brand mb-2">
                 <Tag size={14} className="text-brand-gold" />
                 {t('product.offersTitle')}
               </p>
               <ul className="space-y-1.5">
-                {offers.map((offer) => {
+                {offers.filter((o) => !o.productIds).map((offer) => {
                   const saving = bundleSaving(offer, unitPrice)
                   return (
                     <li key={offer.id} className="flex items-center justify-between gap-3 text-sm text-gray-700">
@@ -404,9 +405,39 @@ export default function ProductPage() {
                     </li>
                   )
                 })}
+                {/* عروض المكس — pieces can be mixed across the listed products */}
+                {offers.filter((o) => o.productIds && !o.isSet).map((offer) => (
+                  <li key={offer.id} className="text-sm text-gray-700">
+                    <span>
+                      {t('product.mixOfferLine', { count: offer.quantity, price: formatKWD(offer.price, language) })}
+                    </span>
+                    <div className="flex gap-2 overflow-x-auto pt-2 pb-1">
+                      {offer.products
+                        .filter((p) => p.id !== product.id)
+                        .map((p) => (
+                          <Link
+                            key={p.id}
+                            to={`/product/${p.slug}`}
+                            title={getLocalizedName(p, language)}
+                            aria-label={getLocalizedName(p, language)}
+                            className="w-14 h-[72px] shrink-0 rounded-lg overflow-hidden border border-gray-200 bg-white hover:border-brand-gold transition-colors"
+                          >
+                            {p.imageUrl && <img src={p.imageUrl} alt="" className="w-full h-full object-cover" />}
+                          </Link>
+                        ))}
+                    </div>
+                  </li>
+                ))}
               </ul>
             </div>
           )}
+
+          {/* الاطقم — buy these together for one price */}
+          {offers.filter((o) => o.isSet && o.price < o.normalTotal).map((set) => (
+            <div key={set.id} className="mt-4">
+              <SetOfferCard set={set} currentProductId={product.id} />
+            </div>
+          ))}
 
           {product.description && (
             <p className="text-sm text-gray-600 mt-5 leading-relaxed whitespace-pre-line">{product.description}</p>

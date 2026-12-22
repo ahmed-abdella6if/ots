@@ -44,6 +44,7 @@ import Customers from './admin/pages/Customers'
 import Discounts from './admin/pages/Discounts'
 import HomepageManagement from './admin/pages/HomepageManagement'
 import Reviews from './admin/pages/Reviews'
+import Bundles from './admin/pages/Bundles'
 import Settings from './admin/pages/Settings'
 
 export default function App() {
@@ -93,6 +94,7 @@ export default function App() {
           <Route path="discounts" element={<Discounts />} />
           <Route path="homepage" element={<HomepageManagement />} />
           <Route path="reviews" element={<Reviews />} />
+          <Route path="bundles" element={<Bundles />} />
           <Route path="settings" element={<Settings />} />
         </Route>
       </Route>

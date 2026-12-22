@@ -24,7 +24,7 @@ export async function getProducts() {
   const { data, error } = await supabase
     .from('products')
     .select(
-      `id, name, name_en, base_price, is_active, is_bestseller, created_at,
+      `id, name, name_en, base_price, has_discount, discount_price, is_active, is_bestseller, created_at,
        category:categories(id, name),
        images:product_images(image_url, is_primary, sort_order)`
     )
@@ -43,6 +43,8 @@ export async function getProducts() {
       name: product.name,
       nameEn: product.name_en,
       basePrice: product.base_price,
+      hasDiscount: product.has_discount,
+      discountPrice: product.discount_price,
       isActive: product.is_active,
       isBestseller: product.is_bestseller,
       createdAt: product.created_at,
@@ -352,67 +354,101 @@ export async function getProductsByCategoryId(categoryId) {
   })
 }
 
-// A product counts as "on sale" when the admin turned the discount on AND set
-// a price — the same rule ProductCard uses to show the discounted price.
-const SALE_FILTER_COLUMNS = `id, name, name_en, slug, base_price, has_discount, discount_price, is_bestseller, created_at,
-       category:categories(slug),
-       images:product_images(image_url, is_primary, sort_order),
-       colors:product_colors(id, name, hex_code, sort_order)`
+// A product is "on sale" when it has a real discounted price, or at least one
+// active quantity offer ("6 pieces for X") that is cheaper than buying the
+// pieces one by one.
+function savingOffers(product) {
+  const discounted = product.has_discount && product.discount_price != null
+  const unit = Number(discounted ? product.discount_price : product.base_price)
+  return (product.offers || [])
+    .filter((o) => o.is_active)
+    .map((o) => ({ quantity: o.quantity, price: Number(o.price), normalTotal: Math.round(unit * o.quantity * 100) / 100 }))
+    .filter((o) => o.price < o.normalTotal)
+    .sort((a, b) => a.quantity - b.quantity)
+}
 
-/**
- * True when at least one active product is really on sale. Light query used by
- * the navbar to decide whether to show the "Sale" link.
- */
-export async function hasDiscountedProducts() {
-  const { data, error } = await supabase
-    .from('products')
-    .select('base_price, discount_price')
-    .eq('is_active', true)
-    .eq('has_discount', true)
-    .not('discount_price', 'is', null)
+// Mix offers this product is part of ("any 6 of these for X").
+const mixOffers = (product) => (product.bundles || []).map((b) => b.offer).filter((o) => o?.is_active)
+
+function isOnSale(product) {
+  const discounted =
+    product.has_discount &&
+    product.discount_price != null &&
+    Number(product.discount_price) < Number(product.base_price)
+  return discounted || savingOffers(product).length > 0 || mixOffers(product).length > 0
+}
+
+// Card lines: the product's own saving offers, then its mix offers.
+function cardOffers(product) {
+  const unit = Number(
+    product.has_discount && product.discount_price != null ? product.discount_price : product.base_price
+  )
+  const mix = mixOffers(product).map((o) => ({
+    mix: !o.is_set,
+    set: o.is_set,
+    quantity: o.quantity,
+    price: Number(o.price),
+    normalTotal: Math.round(unit * o.quantity * 100) / 100,
+  }))
+  return [...savingOffers(product), ...mix]
+}
+
+const BUNDLE_EMBED = 'bundles:bundle_offer_products(offer:bundle_offers(quantity, price, is_active, is_set))'
+
+// Active products with their offers. If the mix-offer tables aren't there yet,
+// falls back to the query without them so the Sale section keeps working.
+async function selectWithOffers(columns) {
+  const run = (select) =>
+    supabase.from('products').select(select).eq('is_active', true).order('created_at', { ascending: false })
+  let { data, error } = await run(`${columns}, offers:product_offers(quantity, price, is_active), ${BUNDLE_EMBED}`)
+  if (error) ({ data, error } = await run(`${columns}, offers:product_offers(quantity, price, is_active)`))
   if (error) throw error
-  return (data || []).some((p) => Number(p.discount_price) < Number(p.base_price))
+  return data || []
 }
 
 /**
- * Fetches every active product that is on sale, for the customer "Sale" page.
- * Same shape as getActiveProducts. Products whose discount price isn't below
- * the regular price are skipped so nothing shows a fake "sale".
+ * True when at least one active product is on sale. Light query used by the
+ * navbar to decide whether to show the "Sale" link.
  */
-export async function getDiscountedProducts() {
-  const { data, error } = await supabase
-    .from('products')
-    .select(SALE_FILTER_COLUMNS)
-    .eq('is_active', true)
-    .eq('has_discount', true)
-    .not('discount_price', 'is', null)
-    .order('created_at', { ascending: false })
+export async function hasSaleProducts() {
+  const data = await selectWithOffers('base_price, has_discount, discount_price')
+  return data.some(isOnSale)
+}
 
-  if (error) throw error
+/**
+ * Every active product that is on sale, for the customer "Sale" page. Same
+ * shape as getActiveProducts, plus `offers` (only the ones that save money).
+ */
+export async function getSaleProducts() {
+  const data = await selectWithOffers(
+    `id, name, name_en, slug, base_price, has_discount, discount_price, is_bestseller, created_at,
+     category:categories(slug),
+     images:product_images(image_url, is_primary, sort_order),
+     colors:product_colors(id, name, hex_code, sort_order)`
+  )
 
-  return (data || [])
-    .filter((product) => Number(product.discount_price) < Number(product.base_price))
-    .map((product) => {
-      const images = product.images || []
-      const primary = images.find((img) => img.is_primary)
-      const fallback = [...images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]
-      const image = primary || fallback
+  return data.filter(isOnSale).map((product) => {
+    const images = product.images || []
+    const primary = images.find((img) => img.is_primary)
+    const fallback = [...images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]
+    const image = primary || fallback
 
-      return {
-        id: product.id,
-        name: product.name,
-        nameEn: product.name_en,
-        slug: product.slug,
-        basePrice: product.base_price,
-        hasDiscount: product.has_discount,
-        discountPrice: product.discount_price,
-        isBestseller: product.is_bestseller,
-        createdAt: product.created_at,
-        categorySlug: product.category?.slug || null,
-        imageUrl: image?.image_url || null,
-        colors: mapColors(product.colors),
-      }
-    })
+    return {
+      id: product.id,
+      name: product.name,
+      nameEn: product.name_en,
+      slug: product.slug,
+      basePrice: product.base_price,
+      hasDiscount: product.has_discount,
+      discountPrice: product.discount_price,
+      isBestseller: product.is_bestseller,
+      createdAt: product.created_at,
+      categorySlug: product.category?.slug || null,
+      imageUrl: image?.image_url || null,
+      colors: mapColors(product.colors),
+      offers: cardOffers(product),
+    }
+  })
 }
 
 /**

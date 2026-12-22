@@ -20,6 +20,7 @@ export default function ProductCard({ product }) {
     imageUrl,
     isBestseller,
     colors,
+    offers, // only the Sale page passes these
   } = product
 
   return (
@@ -54,6 +55,11 @@ export default function ProductCard({ product }) {
             {t('home.discountPrefix')}
           </span>
         )}
+        {!hasDiscount && offers?.length > 0 && (
+          <span className={`absolute top-3 ${discountSideClass} bg-red-500 text-white text-[11px] font-medium px-3 py-1.5 rounded-full`}>
+            {t('sale.offerBadge')}
+          </span>
+        )}
       </div>
 
       {/* Product Info */}
@@ -79,6 +85,25 @@ export default function ProductCard({ product }) {
             </span>
           )}
         </div>
+
+        {offers?.slice(0, 2).map((offer) => (offer.set ? (
+          <p key={`set-${offer.price}`} className="mt-1.5 text-xs font-medium text-gray-900">
+            {t('sale.inSet', { price: formatKWD(offer.price, language) })}
+          </p>
+        ) : (
+          <p
+            key={`${offer.mix ? 'mix' : 'one'}-${offer.quantity}-${offer.price}`}
+            className="flex flex-wrap items-center gap-x-1.5 mt-1.5 text-xs"
+          >
+            <span className="font-medium text-gray-900">
+              {t(offer.mix ? 'sale.mixPieces' : 'sale.pieces', { count: offer.quantity })}
+            </span>
+            {offer.normalTotal > offer.price && (
+              <span className="text-gray-500 line-through">{formatKWD(offer.normalTotal, language)}</span>
+            )}
+            <span className="font-bold text-red-500">{formatKWD(offer.price, language)}</span>
+          </p>
+        )))}
 
         {colors && colors.length > 0 && (
           <div className="flex items-center gap-1 mt-1.5">
