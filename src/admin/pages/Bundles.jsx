@@ -10,7 +10,7 @@ import { getBundlesAdmin, saveBundle, setBundleActive, deleteBundle } from '../.
 import { getProducts } from '../../services/productService'
 import { formatKWD } from '../../utils/formatPrice'
 
-const EMPTY_FORM = { id: null, name: '', isSet: true, quantity: '6', price: '', productIds: [], pieces: {} }
+const EMPTY_FORM = { id: null, name: '', isSet: true, quantity: '6', price: '', productIds: [], pieces: {}, colors: {} }
 
 const unitPrice = (p) => Number(p.hasDiscount && p.discountPrice != null ? p.discountPrice : p.basePrice)
 
@@ -68,6 +68,7 @@ export default function Bundles() {
             name: bundle.name,
             isSet: bundle.isSet,
             pieces: Object.fromEntries(bundle.items.map((i) => [i.productId, String(i.quantity)])),
+            colors: Object.fromEntries(bundle.items.map((i) => [i.productId, i.colorIds])),
             quantity: String(bundle.quantity),
             price: String(bundle.price),
             productIds: bundle.productIds,
@@ -81,6 +82,14 @@ export default function Bundles() {
       ...f,
       productIds: f.productIds.includes(id) ? f.productIds.filter((x) => x !== id) : [...f.productIds, id],
     }))
+  }
+
+  function toggleColor(productId, colorId) {
+    setForm((f) => {
+      const current = f.colors[productId] || []
+      const next = current.includes(colorId) ? current.filter((c) => c !== colorId) : [...current, colorId]
+      return { ...f, colors: { ...f.colors, [productId]: next } }
+    })
   }
 
   async function handleSave(e) {
@@ -101,14 +110,22 @@ export default function Bundles() {
         isSet: form.isSet,
         quantity,
         price: Math.round(price * 100) / 100,
-        items: form.productIds.map((productId) => ({ productId, quantity: piecesOf(productId) })),
+        items: form.productIds.map((productId) => ({
+          productId,
+          quantity: piecesOf(productId),
+          colorIds: form.colors[productId] || [],
+        })),
       })
       setForm(null)
       setNotice({ ok: true, text: 'تم حفظ العرض' })
       await reload()
     } catch (err) {
       console.error('Failed to save mix offer:', err.message)
-      fail('تعذر حفظ العرض')
+      fail(
+        /color_ids/.test(err.message)
+          ? 'شغّل ملف SQL الخاص بالالوان في Supabase اولا'
+          : 'تعذر حفظ العرض'
+      )
     } finally {
       setBusy(false)
     }
@@ -230,6 +247,33 @@ export default function Bundles() {
                       </span>
                     </span>
                   </label>
+                  {form.productIds.includes(p.id) && p.colors.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5 ps-9">
+                      <span className="text-xs text-gray-400">
+                        {(form.colors[p.id] || []).length ? 'الالوان المختارة فقط:' : 'كل الالوان — اضغط لتحديد لون:'}
+                      </span>
+                      {p.colors.map((c) => {
+                        const on = (form.colors[p.id] || []).includes(c.id)
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => toggleColor(p.id, c.id)}
+                            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
+                              on ? 'border-brand bg-brand text-white' : 'border-gray-200 text-gray-600'
+                            }`}
+                          >
+                            <span
+                              className="w-3 h-3 rounded-full border border-black/10"
+                              style={{ backgroundColor: c.hexCode || '#e5e5e5' }}
+                            />
+                            {c.name}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                 </li>
               ))}
               {visible.length === 0 && <li className="px-3 py-4 text-sm text-gray-400 text-center">لا توجد منتجات</li>}

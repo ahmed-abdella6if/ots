@@ -11,6 +11,9 @@
 // A fixed set is { isSet: true, items: [{ productId, quantity }], price }: every
 // listed product is needed, in that quantity, to get the set price.
 //
+// In sets and mix offers, a product can be limited to certain colors:
+// items[].colorIds / colorNames. Empty = any color.
+//
 // Everything is done in integer fils-of-a-dinar-hundredths ("cents") to avoid
 // float drift; the store rounds to 2 decimals everywhere.
 
@@ -57,7 +60,14 @@ function cheapestCost(unitCents, tiers) {
   return { costCents: cost[n], bundles, used }
 }
 
-/** Offers that cover exactly the same products, as tiers of one group. */
+/** Is this piece's color one the offer allows for its product? */
+function colorFits(rule, unit) {
+  if (!rule?.colorIds?.length) return true
+  // Reordered cart lines may only know the color's name.
+  return unit.colorId ? rule.colorIds.includes(unit.colorId) : !!rule.colorNames?.includes(unit.colorName)
+}
+
+/** Offers that cover exactly the same products (and colors), as tiers of one group. */
 function groupOffers(offers) {
   const groups = new Map()
   const sets = []
@@ -65,7 +75,8 @@ function groupOffers(offers) {
     if (o.isSet) {
       const items = (o.items || []).filter((i) => i.productId && i.quantity >= 1)
       if (items.length && Number(o.price) >= 0) {
-        sets.push({ ids: new Set(items.map((i) => i.productId)), items, priceCents: toCents(o.price), price: Number(o.price) })
+        const ids = new Set(items.map((i) => i.productId))
+        sets.push({ ids, accepts: (u) => ids.has(u.productId), items, priceCents: toCents(o.price), price: Number(o.price) })
       }
       continue
     }
@@ -73,8 +84,9 @@ function groupOffers(offers) {
     if (!(quantity >= 2) || !(Number(o.price) >= 0)) continue
     const ids = [...new Set(o.productIds?.length ? o.productIds : [o.productId])].filter(Boolean).sort()
     if (ids.length === 0) continue
-    const key = ids.join(',')
-    const group = groups.get(key) || { ids: new Set(ids), tiers: new Map() }
+    const rules = new Map((o.items || []).filter((i) => i.colorIds?.length).map((i) => [i.productId, i]))
+    const key = ids.map((id) => `${id}:${[...(rules.get(id)?.colorIds || [])].sort().join('|')}`).join(',')
+    const group = groups.get(key) || { ids: new Set(ids), rules, tiers: new Map() }
     const priceCents = toCents(o.price)
     const existing = group.tiers.get(quantity)
     if (!existing || priceCents < existing.priceCents) {
@@ -82,14 +94,23 @@ function groupOffers(offers) {
     }
     groups.set(key, group)
   }
-  return [...[...groups.values()].map((g) => ({ ids: g.ids, tiers: [...g.tiers.values()] })), ...sets]
+  return [
+    ...[...groups.values()].map((g) => ({
+      ids: g.ids,
+      accepts: (u) => g.ids.has(u.productId) && colorFits(g.rules.get(u.productId), u),
+      tiers: [...g.tiers.values()],
+    })),
+    ...sets,
+  ]
 }
 
 /** The pieces one set would take from `remaining` and what it saves, or null. */
 function takeSet(remaining, set) {
   const pieces = []
   for (const item of set.items) {
-    const found = remaining.filter((u) => u.productId === item.productId).slice(0, item.quantity)
+    const found = remaining
+      .filter((u) => u.productId === item.productId && colorFits(item, u))
+      .slice(0, item.quantity)
     if (found.length < item.quantity) return null
     pieces.push(...found)
   }
@@ -129,7 +150,7 @@ function priceInOrder(units, groups) {
       if (times) applied.push(appliedSet(group, times))
       continue
     }
-    const eligible = remaining.filter((u) => group.ids.has(u.productId))
+    const eligible = remaining.filter(group.accepts)
     if (eligible.length === 0) continue
     const { costCents, bundles, used } = cheapestCost(eligible.map((u) => u.cents), group.tiers)
     const saving = eligible.reduce((s, u) => s + u.cents, 0) - costCents
@@ -157,7 +178,7 @@ function priceBestBundleFirst(units, groups) {
         if (match && (!best || match.saving > best.saving)) best = { ...match, group }
         continue
       }
-      const eligible = remaining.filter((u) => group.ids.has(u.productId))
+      const eligible = remaining.filter(group.accepts)
       for (const tier of group.tiers) {
         if (eligible.length < tier.quantity) continue
         const pieces = eligible.slice(0, tier.quantity)
@@ -199,7 +220,8 @@ export function calculateOfferSavings(lines, offers) {
     const qty = Math.max(0, Math.floor(Number(line.quantity) || 0))
     if (!qty || !groups.some((g) => g.ids.has(line.productId))) continue
     const cents = toCents(line.unitPrice)
-    for (let i = 0; i < qty; i++) units.push({ productId: line.productId, cents })
+    const { productId, colorId, colorName } = line
+    for (let i = 0; i < qty; i++) units.push({ productId, colorId, colorName, cents })
   }
   if (units.length === 0) return none
   units.sort((a, b) => b.cents - a.cents)

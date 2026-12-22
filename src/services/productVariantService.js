@@ -334,7 +334,7 @@ export async function getVariantsByIds(ids) {
   const { data, error } = await supabase
     .from('product_variants')
     .select(
-      `id, product_id, stock_quantity, price_override, is_active,
+      `id, product_id, color_id, stock_quantity, price_override, is_active,
        color:product_colors(name),
        size:product_sizes(name)`
     )
@@ -345,6 +345,7 @@ export async function getVariantsByIds(ids) {
   return (data || []).map((v) => ({
     id: v.id,
     productId: v.product_id,
+    colorId: v.color_id,
     stockQuantity: v.stock_quantity,
     priceOverride: v.price_override,
     isActive: v.is_active,

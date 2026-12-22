@@ -411,6 +411,13 @@ export default function ProductPage() {
                     <span>
                       {t('product.mixOfferLine', { count: offer.quantity, price: formatKWD(offer.price, language) })}
                     </span>
+                    {offer.products.find((p) => p.id === product.id)?.colors.length > 0 && (
+                      <span className="block text-xs font-medium text-gray-900 mt-0.5">
+                        {t('sale.colorsOnly', {
+                          colors: offer.products.find((p) => p.id === product.id).colors.map((c) => c.name).join('، '),
+                        })}
+                      </span>
+                    )}
                     <div className="flex gap-2 overflow-x-auto pt-2 pb-1">
                       {offer.products
                         .filter((p) => p.id !== product.id)
@@ -418,7 +425,7 @@ export default function ProductPage() {
                           <Link
                             key={p.id}
                             to={`/product/${p.slug}`}
-                            title={getLocalizedName(p, language)}
+                            title={[getLocalizedName(p, language), ...p.colors.map((c) => c.name)].join(' — ')}
                             aria-label={getLocalizedName(p, language)}
                             className="w-14 h-[72px] shrink-0 rounded-lg overflow-hidden border border-gray-200 bg-white hover:border-brand-gold transition-colors"
                           >

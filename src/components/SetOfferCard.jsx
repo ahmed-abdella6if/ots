@@ -26,6 +26,11 @@ export default function SetOfferCard({ set, currentProductId }) {
                 {p.quantity > 1 ? `${p.quantity} × ` : ''}
                 {getLocalizedName(p, language)}
               </span>
+              {p.colors.length > 0 && (
+                <span className="block text-[11px] font-medium text-gray-900">
+                  {t('sale.colorsOnly', { colors: p.colors.map((c) => c.name).join('، ') })}
+                </span>
+              )}
               {p.id === currentProductId && (
                 <span className="block text-[11px] text-brand-gold">{t('sale.thisProduct')}</span>
               )}

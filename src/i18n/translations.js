@@ -75,6 +75,7 @@ const translations = {
   'sale.inSet': { ar: 'ضمن طقم بـ {price}', en: 'Part of a set for {price}' },
   'sale.setTitle': { ar: 'اشتريهم مع بعض', en: 'Buy them together' },
   'sale.setHint': { ar: 'اضف كل قطع الطقم الى السلة والسعر يتطبق تلقائيا', en: 'Add every item to your cart and the set price applies automatically' },
+  'sale.colorsOnly': { ar: 'لون: {colors}', en: 'Color: {colors}' },
   'sale.thisProduct': { ar: 'هذا المنتج', en: 'This product' },
   'sale.noProducts': { ar: 'لا توجد تخفيضات حاليا', en: 'No sale items right now' },
   'sale.banner': { ar: 'تخفيضات على منتجات مختارة', en: 'Sale on selected products' },

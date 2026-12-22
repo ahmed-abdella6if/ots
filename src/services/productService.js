@@ -26,7 +26,8 @@ export async function getProducts() {
     .select(
       `id, name, name_en, base_price, has_discount, discount_price, is_active, is_bestseller, created_at,
        category:categories(id, name),
-       images:product_images(image_url, is_primary, sort_order)`
+       images:product_images(image_url, is_primary, sort_order),
+       colors:product_colors(id, name, hex_code, sort_order)`
     )
     .order('created_at', { ascending: false })
 
@@ -51,6 +52,7 @@ export async function getProducts() {
       categoryId: product.category?.id || null,
       categoryName: product.category?.name || '—',
       imageUrl: image?.image_url || null,
+      colors: mapColors(product.colors),
     }
   })
 }

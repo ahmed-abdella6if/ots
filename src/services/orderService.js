@@ -387,6 +387,8 @@ export async function validateCartForCheckout(cartItems) {
       variantId: item.variantId || null,
       name: product.name,
       imageUrl: item.imageUrl || null,
+      // color-limited offers are priced from this
+      colorId: (item.variantId && variantMap.get(item.variantId)?.colorId) || item.colorId || null,
       colorName,
       sizeName,
       quantity: item.quantity,
