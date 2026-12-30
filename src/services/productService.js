@@ -2,6 +2,7 @@
 // Uses the existing Supabase client and existing schema/RLS only (no new tables/columns).
 
 import { supabase } from '../lib/supabaseClient'
+import { sortSizes } from '../utils/sortSizes'
 
 // Shared mapping for product_colors joined onto a product listing row —
 // used by product-card views so the customer can see color options before
@@ -487,7 +488,8 @@ export async function getProductBySlug(slug) {
 
   const images = [...(data.images || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
   const colors = [...(data.colors || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-  const sizes = [...(data.sizes || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+  // S, M, L, XL… — sort_order only breaks ties
+  const sizes = sortSizes([...(data.sizes || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)))
   const variants = (data.variants || []).filter((v) => v.is_active)
 
   return {

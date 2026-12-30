@@ -20,6 +20,7 @@ import {
 import { getProduct } from '../../services/productService'
 import SizeChartCard from '../components/SizeChartCard'
 import ProductOffersCard from '../components/ProductOffersCard'
+import { sortSizes } from '../../utils/sortSizes'
 import {
   getProductColors,
   createColor,
@@ -240,7 +241,7 @@ export default function ProductVariants() {
     setSizeSubmitting(true)
     try {
       const created = await createSize(productId, { name: sizeName })
-      setSizes((prev) => [...prev, created])
+      setSizes((prev) => sortSizes([...prev, created]))
       setSizeName('')
       setSuccessMessage('تمت اضافة المقاس بنجاح')
     } catch (err) {

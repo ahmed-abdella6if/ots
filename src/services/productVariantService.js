@@ -3,6 +3,7 @@
 // (no schema changes — see supabase/schema.sql for constraints referenced below).
 
 import { supabase } from '../lib/supabaseClient'
+import { sortSizes } from '../utils/sortSizes'
 
 const UNIQUE_VIOLATION = '23505'
 
@@ -142,7 +143,7 @@ export async function getProductSizes(productId) {
 
   if (error) throw error
 
-  return (data || []).map((s) => ({ id: s.id, name: s.name, sortOrder: s.sort_order, isActive: s.is_active }))
+  return sortSizes(data).map((s) => ({ id: s.id, name: s.name, sortOrder: s.sort_order, isActive: s.is_active }))
 }
 
 /**

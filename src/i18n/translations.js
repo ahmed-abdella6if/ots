@@ -78,7 +78,7 @@ const translations = {
   'sale.colorsOnly': { ar: 'لون: {colors}', en: 'Color: {colors}' },
   'sale.thisProduct': { ar: 'هذا المنتج', en: 'This product' },
   'sale.noProducts': { ar: 'لا توجد تخفيضات حاليا', en: 'No sale items right now' },
-  'sale.banner': { ar: 'تخفيضات على منتجات مختارة', en: 'Sale on selected products' },
+  'sale.banner': { ar: 'أحسن التخفيضات والعروض الحالية', en: 'Our best current deals and offers' },
 
   // ---------------------------------------------------------------------
   // Product
