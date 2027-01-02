@@ -15,9 +15,11 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle2,
+  MessageCircle,
 } from 'lucide-react'
 import { getOrderById, updateOrderStatus, updatePaymentStatus } from '../../services/orderService'
 import { formatKWD } from '../../utils/formatPrice'
+import { whatsappTrackingLink } from '../../utils/whatsappTracking'
 import { ORDER_STATUS_OPTIONS, CANCELLED_STATUS } from './Orders'
 
 const PAYMENT_STATUS_OPTIONS = [
@@ -289,6 +291,17 @@ export default function OrderDetail() {
                 <Phone size={15} className="text-gray-400 shrink-0" />
                 <span dir="ltr">{order.customerPhone}</span>
               </div>
+              {whatsappTrackingLink(order) && (
+                <a
+                  href={whatsappTrackingLink(order)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="sm:col-span-2 inline-flex w-full sm:w-fit items-center justify-center gap-2 rounded-xl bg-green-600 text-white px-4 py-2.5 text-sm font-medium hover:bg-green-700 transition-colors"
+                >
+                  <MessageCircle size={16} />
+                  ارسل رقم الطلب ولينك التتبع على واتساب
+                </a>
+              )}
               {order.customerEmail && (
                 <div className="flex items-center gap-2 text-gray-700">
                   <Mail size={15} className="text-gray-400 shrink-0" />
