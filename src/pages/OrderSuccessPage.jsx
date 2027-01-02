@@ -16,6 +16,9 @@ import { getOrderForSuccessPage } from '../services/orderService'
 import { useLanguage } from '../hooks/useLanguage'
 import { formatKWD } from '../utils/formatPrice'
 import { trackPurchase } from '../utils/tracking'
+import { getOrderCode } from '../services/trackingService'
+import OrderCodeBox from '../components/OrderCodeBox'
+import { orderCode } from '../utils/orderCode'
 
 export default function OrderSuccessPage() {
   const { id } = useParams()
@@ -26,6 +29,15 @@ export default function OrderSuccessPage() {
   const [order, setOrder] = useState(stateOrder)
   const [loading, setLoading] = useState(!stateOrder)
   const [notFound, setNotFound] = useState(false)
+  // A guest can't read the order back, but can still get its tracking code.
+  const [code, setCode] = useState(null)
+  useEffect(() => {
+    let isMounted = true
+    getOrderCode(id).then((value) => isMounted && setCode(value))
+    return () => {
+      isMounted = false
+    }
+  }, [id])
 
   useEffect(() => {
     if (stateOrder) return // already have everything we need, no fetch necessary
@@ -90,6 +102,7 @@ export default function OrderSuccessPage() {
         <p className="text-sm text-gray-500 mt-2">
           {t('order.cannotShowDetailsHint')}
         </p>
+        <OrderCodeBox code={code} />
         <Link
           to="/"
           className="inline-block mt-6 bg-brand text-white rounded-xl px-6 py-3 text-sm font-medium hover:opacity-90 transition-opacity"
@@ -110,16 +123,11 @@ export default function OrderSuccessPage() {
         {t('order.thankYou', { name: order.customer?.fullName ? ` ${order.customer.fullName}` : '' })}
       </p>
 
-      <div className={`mt-8 bg-white border border-gray-100 rounded-2xl p-6 space-y-4 ${dir === 'rtl' ? 'text-right' : 'text-left'}`}>
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-gray-500">{t('order.orderNumber')}</span>
-          <span dir="ltr" className="text-sm font-bold text-gray-900">
-            {order.orderNumber}
-          </span>
-        </div>
+      <OrderCodeBox code={code || orderCode(order.orderNumber)} />
 
+      <div className={`mt-8 bg-white border border-gray-100 rounded-2xl p-6 space-y-4 ${dir === 'rtl' ? 'text-right' : 'text-left'}`}>
         {order.items && order.items.length > 0 && (
-          <div className="border-t border-gray-100 pt-4 space-y-3">
+          <div className="space-y-3">
             {order.items.map((item, idx) => (
               <div key={item.key || item.id || idx} className="flex items-center justify-between text-sm">
                 <div className="text-gray-700">

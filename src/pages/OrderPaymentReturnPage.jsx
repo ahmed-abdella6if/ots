@@ -20,6 +20,9 @@ import { verifyMyFatoorahPayment } from '../services/paymentService'
 import { getOrderForSuccessPage } from '../services/orderService'
 import { useLanguage } from '../hooks/useLanguage'
 import { trackPurchase } from '../utils/tracking'
+import { getOrderCode } from '../services/trackingService'
+import OrderCodeBox from '../components/OrderCodeBox'
+import { orderCode } from '../utils/orderCode'
 
 export default function OrderPaymentReturnPage() {
   const { orderId } = useParams()
@@ -31,6 +34,7 @@ export default function OrderPaymentReturnPage() {
   const [status, setStatus] = useState('checking') // checking | paid | failed | error
   const [message, setMessage] = useState('')
   const [order, setOrder] = useState(null)
+  const [code, setCode] = useState(null)
 
   useEffect(() => {
     let isMounted = true
@@ -48,6 +52,7 @@ export default function OrderPaymentReturnPage() {
 
         if (result.paid) {
           setStatus('paid')
+          getOrderCode(orderId).then((value) => isMounted && setCode(value))
           // Payment is confirmed server-side at this point, so the sale
           // happened — fire Purchase even if the order can't be read back
           // (guest orders can't, see tracking.js) or the component has
@@ -95,11 +100,7 @@ export default function OrderPaymentReturnPage() {
         <p className="text-sm text-gray-500 mt-2">
           {t('payment.successThankYou', { name: order?.customerName ? ` ${order.customerName}` : '' })}
         </p>
-        {order?.orderNumber && (
-          <p dir="ltr" className="text-sm font-bold text-gray-900 mt-4">
-            {order.orderNumber}
-          </p>
-        )}
+        <OrderCodeBox code={code || (order?.orderNumber && orderCode(order.orderNumber))} />
         <div className="flex items-center justify-center gap-3 mt-8">
           <Link
             to="/"

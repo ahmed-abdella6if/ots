@@ -54,6 +54,7 @@ import {
 } from '../admin/pages/Orders'
 import OrderStatusTimeline from '../components/OrderStatusTimeline'
 import { useLanguage } from '../hooks/useLanguage'
+import { orderCode } from '../utils/orderCode'
 
 // Only the very first stage of the order flow is safe for a customer to
 // self-cancel — once it's "قيد التجهيز" or beyond, staff are already
@@ -181,7 +182,7 @@ export default function MyOrderDetailPage() {
   function handleCopyOrderNumber() {
     if (!order) return
     navigator.clipboard
-      ?.writeText(order.orderNumber)
+      ?.writeText(orderCode(order.orderNumber))
       .then(() => {
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
@@ -294,7 +295,7 @@ export default function MyOrderDetailPage() {
 
       <div className="flex items-center justify-between mb-1 gap-2">
         <h1 dir="ltr" className="text-xl font-bold text-gray-900 text-right">
-          {order.orderNumber}
+          {orderCode(order.orderNumber)}
         </h1>
         <button
           onClick={handleCopyOrderNumber}

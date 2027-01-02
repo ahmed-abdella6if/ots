@@ -5,7 +5,7 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ShoppingBag, Menu, X, User, LogOut, ChevronDown, Instagram, Facebook, MessageCircle } from 'lucide-react'
+import { ShoppingBag, Menu, X, User, LogOut, ChevronDown, Instagram, Facebook, MessageCircle, PackageSearch } from 'lucide-react'
 import { useCart } from '../hooks/useCart'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
@@ -173,6 +173,15 @@ export default function Navbar({ storeSettings, categories, hasSale = false }) {
             )}
           </div>
           <Link
+            to="/track"
+            aria-label={t('track.title')}
+            title={t('track.title')}
+            className="p-1.5 text-gray-700 hover:text-brand-gold transition-colors"
+          >
+            <PackageSearch size={20} />
+          </Link>
+
+          <Link
             to="/cart"
             className="relative p-2 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
             aria-label={t('nav.cart')}
@@ -233,6 +242,15 @@ export default function Navbar({ storeSettings, categories, hasSale = false }) {
                 {t('nav.sale')}
               </Link>
             )}
+
+            <Link
+              to="/track"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2 py-3.5 text-base font-semibold text-gray-100 hover:text-brand-gold transition-colors border-t border-gray-800"
+            >
+              <PackageSearch size={18} />
+              {t('track.title')}
+            </Link>
 
             <div className="border-t border-gray-800 mt-1 pt-2">
               {user ? (

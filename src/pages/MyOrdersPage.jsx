@@ -10,6 +10,7 @@ import { Link } from 'react-router-dom'
 import { PackageX, ChevronLeft, AlertCircle } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useLanguage } from '../hooks/useLanguage'
+import { orderCode } from '../utils/orderCode'
 import { getMyOrders } from '../services/orderService'
 import { formatKWD } from '../utils/formatPrice'
 import { StatusBadge, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_STYLES, ORDER_STATUS_STYLES } from '../admin/pages/Orders'
@@ -108,7 +109,7 @@ export default function MyOrdersPage() {
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p dir="ltr" className="text-sm font-bold text-gray-900 text-right">
-                    {order.orderNumber}
+                    {orderCode(order.orderNumber)}
                   </p>
                   <p className="text-xs text-gray-400 mt-1">
                     {formatDate(order.createdAt)} · {order.itemCount}{' '}

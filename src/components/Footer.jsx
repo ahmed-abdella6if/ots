@@ -109,6 +109,11 @@ export default function Footer({ storeSettings, categories }) {
 
           <ul className="space-y-2">
             <li>
+              <Link to="/track" className="text-sm text-white/85 hover:text-brand-gold transition-colors">
+                {t('track.title')}
+              </Link>
+            </li>
+            <li>
               <Link
                 to="/policies/payment"
                 className="text-sm text-white/85 hover:text-brand-gold transition-colors"
